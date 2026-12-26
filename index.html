@@ -30,17 +30,22 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 label span{display:flex;justify-content:space-between}input{width:100%;accent-color:#ff4f9a;height:30px}
 @media(max-width:760px){main,#sliders{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#stage{position:relative}#face{touch-action:pan-y;user-select:none}
+#face.hit{touch-action:none;cursor:var(--hand) 24 24,pointer}#face.hit:active{cursor:var(--fist) 24 24,grabbing}
+#combo{position:absolute;top:8px;right:8px;background:#c6ff3d;border:3px solid #000;border-radius:12px;padding:4px 10px;font-weight:900;pointer-events:none;display:none;transform-origin:top right}
+.tools{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}
+.word{font:900 34px Cairo,sans-serif;fill:#fff;stroke:#000;stroke-width:7;paint-order:stroke;text-anchor:middle;pointer-events:none}
 </style>
 </head>
 <body>
 <main>
 <header><h1>الحنجرة الملبوسة</h1><p>سجّل صوتك، اختر شخصية، ثم شغّل أو نزّل.</p></header>
 <section>
-  <svg id="face" viewBox="0 0 400 320" role="img" aria-label="وجه كرتوني يتحرك مع الصوت" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-    <g id="head">
+  <div id="stage"><div id="combo"></div><svg id="face" class="hit" tabindex="0" viewBox="0 0 400 320" role="img" aria-label="وجه كرتوني يتحرك مع الصوت" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <defs id="defs"></defs><g id="body"><g id="head">
       <g id="extra"></g>
       <ellipse id="earL" cx="72" cy="170" rx="30" ry="42" fill="#ffd23f"/><ellipse id="earR" cx="328" cy="170" rx="30" ry="42" fill="#ffd23f"/>
-      <ellipse id="skull" cx="200" cy="175" rx="130" ry="125" fill="#ffd23f"/>
+      <path id="skull" fill="#ffd23f"/>
       <path d="M185 54q-30-45 5-42q-5 20 15 35q5-35 40-28q-30 8-25 38" fill="#14102e"/>
       <circle id="eyeL" cx="150" cy="128" r="42" fill="#fff"/><circle id="eyeR" cx="256" cy="124" r="32" fill="#fff"/>
       <circle id="pupL" r="13" fill="#000"/><circle id="pupR" r="8" fill="#000"/>
@@ -49,8 +54,12 @@ label span{display:flex;justify-content:space-between}input{width:100%;accent-co
       <path id="mouth" fill="#7a0c2e"/>
       <path id="teeth" fill="#fff" stroke-width="4"/>
       <path id="tongue" fill="#ff6fa5" stroke-width="4"/>
-    </g>
-  </svg>
+      <path id="hand" fill="#ff2d4a" stroke="none" opacity="0" d="M265 215q-8-6-4-14l8 4-4-30q6-8 10 0l5 22 1-30q8-8 11 1l0 29 7-25q9-5 10 4l-5 28 11-12q9 0 5 8l-18 30q-16 12-37-15z"/>
+      <g id="swirl" fill="none" stroke-width="5" display="none"><circle cx="150" cy="128" r="40" fill="#fff"/><circle cx="256" cy="124" r="31" fill="#fff"/><path id="sw1"/><path id="sw2"/></g>
+    </g></g>
+    <g id="stars" fill="#fff200" stroke-width="3"></g><g id="fx"></g>
+  </svg></div>
+  <div class="tools"><button id="slapmode" data-i="hand" class="on" aria-pressed="true">وضع التفريغ النفسي (اضرب الشخصية)</button><button id="shape" data-i="shapes">غيّر الشكل</button></div>
   <button id="rec" data-i="mic">ابدأ التسجيل</button>
   <div class="row">
     <button id="play" data-i="play" disabled>شغّل</button>
@@ -66,7 +75,7 @@ label span{display:flex;justify-content:space-between}input{width:100%;accent-co
 </main>
 <script>
 const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
-const ICONS={mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',play:'M7 4l13 8-13 8z',stop:'M6 6h12v12H6z',
+const ICONS={hand:'M7 12V5a1.5 1.5 0 0 1 3 0v6V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v8l2-3a1.5 1.5 0 0 1 3 1l-4 8q-2 3-6 3-6 0-6-7V8',shapes:'M4 4h7v7H4zM17 3l4 8h-8zM7 14a3.5 3.5 0 1 0 .1 0M14 14h7v7h-7z',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',play:'M7 4l13 8-13 8z',stop:'M6 6h12v12H6z',
 loop:'M4 11V9a3 3 0 0 1 3-3h13l-3-3M20 13v2a3 3 0 0 1-3 3H4l3 3',down:'M12 3v12M7 10l5 5 5-5M4 21h16',head:'M4 18v-6a8 8 0 0 1 16 0v6M4 14h3v6H4zM17 14h3v6h-3z',
 smile:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 14q4 4 8 0M9 9v1M15 9v1',zap:'M13 2L4 14h7l-1 8 9-12h-7z',horn:'M4 3q1 9 8 9t8-9M8 16h8M10 20h4',bot:'M5 8h14v11H5zM12 8V4M9 12v2M15 12v2',
 balloon:'M12 3a6 7 0 0 1 0 14a6 7 0 0 1 0-14M12 17q-3 2 0 5',ufo:'M3 14q9-7 18 0q-9 6-18 0M8 11a4 4 0 0 1 8 0',radio:'M4 9h16v11H4zM7 9l11-6M15 13a2 2 0 1 0 .1 0M7 13h3M7 16h3',
@@ -240,7 +249,7 @@ function confetti(){
 const data=new Uint8Array(512);let level=0;
 const set=(id,o)=>{for(const k in o)$(id).setAttribute(k,o[k]);};
 function draw(ms){
-  requestAnimationFrame(draw);
+  requestAnimationFrame(draw);physics(ms);
   let v=0;if(lag)lag.delayTime.value=Math.min(1,ac.outputLatency||ac.baseLatency||0); // match what the ears get
   const a=tap||view;
   if(a){a.getByteTimeDomainData(data);for(const s of data)v+=((s-128)/128)**2;v=Math.min(1,Math.sqrt(v/512)*5);}
@@ -256,6 +265,95 @@ function draw(ms){
   set('earL',{rx:30+l*22});set('earR',{rx:30+l*22});
   set('head',{transform:`rotate(${Math.sin(t*1.5)*3+Math.sin(t*40)*l*5} 200 175)`});
 }
+
+/* ---------- slap, punch, fly, break ---------- */
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,attrs,parent=$('fx'))=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.append(e);return e;};
+const cursor=(d,c)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${NS}" width="48" height="48" viewBox="0 0 24 24"><path d="${d}" fill="${c}" stroke="black" stroke-width="1.5" stroke-linejoin="round"/></svg>`)}")`;
+$('face').style.setProperty('--hand',cursor(ICONS.hand,'#ffd9a8'));
+$('face').style.setProperty('--fist',cursor('M6 9q0-3 3-2 1-3 4-1 3-2 4 1 4 0 3 4v5q-2 6-8 6t-6-7z','#ff8a65'));
+const SHAPES=['M70 175a130 125 0 1 0 260 0a130 125 0 1 0-260 0','M80 65h240q15 0 15 15v200q0 15-15 15H80q-15 0-15-15V80q0-15 15-15z',
+  'M200 30L370 295H30z','M200 20l48 80 98 8-60 75 32 110-118-45-118 45 32-110-60-75 98-8z','M110 70q70-40 130 5t80 90q30 90-60 125t-150 0q-70-50-40-120t40-100z'];
+let shape=0;const setShape=i=>{shape=i%SHAPES.length;$('skull').setAttribute('d',SHAPES[shape]);};setShape(0);
+$('shape').onclick=()=>{setShape(shape+1);B.sv+=9;confetti();};
+for(let i=0;i<6;i++){const a=i*Math.PI/3,b=a+Math.PI/3,pt=q=>`${200+400*Math.cos(q)} ${175+400*Math.sin(q)}`;
+  el('path',{d:`M200 175L${pt(a)}L${pt(b)}Z`},el('clipPath',{id:'w'+i},$('defs')));}
+for(let i=0;i<4;i++)el('path',{d:'M0-14l4 10h10l-8 7 3 11-9-6-9 6 3-11-8-7h10z'},$('stars'));
+const spiral=(x,y,r,turn)=>'M'+Array.from({length:50},(_,i)=>`${x+Math.cos(i/4+turn)*r*i/50} ${y+Math.sin(i/4+turn)*r*i/50}`).join('L');
+
+const B={x:0,y:0,vx:0,vy:0,rot:0,vr:0,sq:0,sv:0,axis:0,fly:0,broken:0,dizzy:0,mark:0,last:0};
+let bits=[],combo=0,comboTimer,hitting=true,prev=0;
+function physics(ms){
+  const dt=Math.min(2.5,(ms-prev)/16.7||1);prev=ms;const now=performance.now();
+  B.sv+=(-.16*B.sq*10-B.sv*.14)*dt;B.sq+=B.sv*dt/10;
+  if(now<B.fly){ // free flight with wall bounces
+    B.vy+=.7*dt;B.x+=B.vx*dt;B.y+=B.vy*dt;B.rot+=B.vr*dt;
+    if(Math.abs(B.x)>95){B.x=Math.sign(B.x)*95;B.vx*=-.85;bonk();}
+    if(B.y>45||B.y<-60){B.y=B.y>0?45:-60;B.vy*=-.82;bonk();}
+  }else{ // spring back home
+    const home=Math.round(B.rot/360)*360;
+    B.vx=(B.vx-B.x*.06*dt)*.82;B.vy=(B.vy-B.y*.06*dt)*.82;B.vr=(B.vr-(B.rot-home)*.05*dt)*.84;
+    B.x+=B.vx*dt;B.y+=B.vy*dt;B.rot+=B.vr*dt;
+  }
+  const q=Math.max(-.55,Math.min(.55,B.sq)),k=B.fly>now?.72:1;
+  $('body').setAttribute('transform',`translate(${200+B.x} ${175+B.y}) rotate(${B.axis}) scale(${(1-q)*k} ${(1+q*.7)*k}) rotate(${B.rot-B.axis}) translate(-200 -175)`);
+  const dizzy=now<B.dizzy;
+  $('swirl').setAttribute('display',dizzy?'inline':'none');
+  if(dizzy){$('sw1').setAttribute('d',spiral(150,128,34,ms/90));$('sw2').setAttribute('d',spiral(256,124,26,-ms/80));}
+  [...$('stars').children].forEach((st,i)=>{const a=ms/250+i*1.57;st.setAttribute('transform',`translate(${200+B.x+Math.cos(a)*120} ${55+B.y+Math.sin(a)*25})`);st.style.display=dizzy&&!B.broken?'':'none';});
+  $('hand').setAttribute('opacity',Math.max(0,Math.min(.75,(B.mark-now)/1000)));
+  bits=bits.filter(p=>{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;p.life-=dt;
+    p.e.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${p.r} ${p.cx} ${p.cy})`);if(p.life<0)p.e.remove();return p.life>=0;});
+}
+const spawn=(e,o)=>bits.push({e,x:0,y:0,vx:0,vy:0,r:0,vr:0,g:0,cx:0,cy:0,life:50,...o});
+
+function noise(dur,freq,vol){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  n.buffer=buf(ac,dur,t=>(Math.random()*2-1)*(1-t)**3);f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;n.connect(f);f.connect(g);g.connect(meter);n.start();}
+let lastBonk=0;
+function bonk(){if(ac&&performance.now()-lastBonk>120){lastBonk=performance.now();tone('sine',220,70,.12,0,.2);}}
+function sounds(heavy){
+  noise(heavy?.25:.12,heavy?900:2200,heavy?1.6:1.1);tone('sine',heavy?170:260,40,heavy?.3:.15,0,.6);
+  const r=2**(P.pitch/12),deep=P.pitch<-4; // scream follows the active voice
+  const type=P.robot?'square':deep?'sawtooth':'triangle',base=(deep?330:480)*r,dur=(deep?.55:.25)/P.speed;
+  tone(type,base*1.5,base*.6,dur,.09,.22);
+  if(P.depth||heavy)tone(type,base*1.2,base*1.7,.12,.09+dur,.15);
+}
+const WORDS=['طرااااخ!','بوووم!','أححح!','كف محترم!','تستاهل!','آآآي!','يا ساتر!'];
+function word(text,x,y){spawn(el('text',{class:'word',x:0,y:0}),{x:Math.max(80,Math.min(320,x)),y:Math.max(45,y),vy:-1.6,life:45});$('fx').lastChild.textContent=text;}
+function shatter(){
+  B.broken=1;$('body').style.visibility='hidden';
+  for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3,u=el('use',{href:'#head','clip-path':`url(#w${i})`});
+    spawn(u,{vx:Math.cos(a)*5,vy:Math.sin(a)*5-5,vr:(Math.random()-.5)*14,g:.35,cx:200,cy:175,life:100});}
+  word('تكسّرت!',200,110);noise(.6,3500,1.5);
+  setTimeout(()=>{B.broken=0;$('body').style.visibility='';setShape(shape+1);B.sv=10;word('رجعت بشكل جديد!',200,70);},1900);
+}
+async function hit(x,y,dx,dy,kind){
+  if(!hitting||B.broken)return;await init();
+  const heavy=kind!=='slap',len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,now=performance.now(),power=heavy?1:.55;
+  B.axis=Math.atan2(uy,ux)*180/Math.PI;B.sq=.5*power;B.sv=2*power;
+  B.vx=ux*22*power;B.vy=uy*16*power-(kind==='fly'?12:0);B.vr=(ux<0?-1:1)*(kind==='fly'?22:9*power);
+  if(kind==='fly')B.fly=now+2300;
+  B.mark=now+2200;if(heavy)B.dizzy=now+2500;
+  sounds(heavy);word(WORDS[Math.floor(Math.random()*WORDS.length)],x,y);
+  if(heavy){spawn(el('rect',{x:-9,y:-11,width:18,height:22,rx:5,fill:'#fff',stroke:'#000','stroke-width':4}),{x:200+B.x,y:215+B.y,vx:ux*7,vy:-8,vr:25,g:.5,life:70});
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelector('main').animate([{transform:'translate(-9px,5px)'},{transform:'translate(8px,-6px)'},{transform:'translate(-5px,-3px)'},{transform:'none'}],260);}
+  combo++;clearTimeout(comboTimer);comboTimer=setTimeout(()=>{combo=0;$('combo').style.display='none';},2000);
+  const c=$('combo');c.style.display='block';c.textContent=`كفوف متتالية: x${combo}${combo>=5?' ارحم المسكين!':''}`;
+  const z=1+Math.min(combo,12)*.04;c.animate([{transform:`scale(${z}) rotate(-8deg)`},{transform:`scale(${z}) rotate(7deg)`},{transform:`scale(${z})`}],250);c.style.transform=`scale(${z})`;
+  if(combo%8===0)shatter();
+}
+let down;
+const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('face').getScreenCTM().inverse());
+$('face').onpointerdown=e=>{if(!hitting)return;down={p:point(e),x:e.clientX,y:e.clientY,t:performance.now()};$('face').setPointerCapture(e.pointerId);};
+$('face').onpointerup=e=>{
+  if(!down)return;const p=point(e),ms=performance.now()-down.t,dx=e.clientX-down.x,dy=e.clientY-down.y,dist=Math.hypot(dx,dy);
+  if(dist>40)hit(down.p.x,down.p.y,dx,dy,dist/ms>.8?'fly':'punch');
+  else hit(p.x,p.y,200+B.x-p.x||1,175+B.y-p.y,ms>250?'punch':'slap');
+  down=null;
+};
+$('face').onpointercancel=()=>down=null;
+$('face').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(200,120,Math.random()<.5?-1:1,0,'slap');}};
+$('slapmode').onclick=()=>{hitting=!hitting;$('face').classList.toggle('hit',hitting);$('slapmode').classList.toggle('on',hitting);$('slapmode').setAttribute('aria-pressed',hitting);};
 draw(0);
 </script>
 </body>
